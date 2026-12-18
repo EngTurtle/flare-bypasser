@@ -119,10 +119,16 @@ class HandleCommandResponseSolution(pydantic.BaseModel):
 class HandleCommandResponse(pydantic.BaseModel):
   status: str
   message: str
-  startTimestamp: float
-  endTimestamp: float
+  # Integer milliseconds since the epoch, as FlareSolverr returns them. Clients such as
+  # FlareSolverrSharp 5.x (Jackett) deserialize these as 64-bit integers and reject fractions.
+  startTimestamp: int
+  endTimestamp: int
   solution: typing.Optional[HandleCommandResponseSolution] = None
   version: str
+
+
+def current_timestamp_msec() -> int:
+  return int(datetime.datetime.now().timestamp() * 1000)
 
 
 async def wait_first_non_exception(tasks, return_condition = lambda x: True):
@@ -206,7 +212,7 @@ async def process_solve_request(
   custom_challenge_selectors: typing.List[str] = None,
   custom_title_regexps: typing.List[str] = None,
 ):
-  start_timestamp = datetime.datetime.timestamp(datetime.datetime.now())
+  start_timestamp = current_timestamp_msec()
 
   # Adapt proxy format for canonical representation.
   if proxy is not None and not isinstance(proxy, str):
@@ -291,7 +297,7 @@ async def process_solve_request(
       status="ok",
       message=solve_response.message,
       startTimestamp=start_timestamp,
-      endTimestamp=datetime.datetime.timestamp(datetime.datetime.now()),
+      endTimestamp=current_timestamp_msec(),
       solution=HandleCommandResponseSolution(
         status=200,
         url=solve_response.url,
@@ -313,7 +319,7 @@ async def process_solve_request(
       status="error",
       message="Error: " + str(e),
       startTimestamp=start_timestamp,
-      endTimestamp=datetime.datetime.timestamp(datetime.datetime.now()),
+      endTimestamp=current_timestamp_msec(),
       version=flare_bypasser.__version__,
     )
 
