@@ -230,9 +230,15 @@ jobs:
           # solved live third-party sites through a third-party proxy, so it failed for reasons
           # unrelated to the image (and ran before the server finished starting).
           for i in $(seq 1 30); do
-            curl -fsS -o /dev/null http://localhost:20080/openapi.json && break
+            curl -fsS -o /dev/null http://localhost:20080/docs/openapi.json && break
             sleep 3
           done
-          curl -fsS http://localhost:20080/openapi.json | head -c 200; echo
+          # The response schema must declare integer timestamps (Jackett/FlareSolverrSharp 5.x requirement).
+          curl -fsS http://localhost:20080/docs/openapi.json | python3 -c '
+          import sys, json
+          props = json.load(sys.stdin)["components"]["schemas"]["HandleCommandResponse"]["properties"]
+          print({k: props[k]["type"] for k in ("startTimestamp", "endTimestamp")})
+          assert props["startTimestamp"]["type"] == props["endTimestamp"]["type"] == "integer"
+          '
           # Stop docker image
           docker rm $(docker stop $(docker ps -a -q --filter ancestor="$IMAGE_NAME_TO_TEST" --format="{{.ID}}"))
