@@ -3,7 +3,9 @@ ARG PYTHON_VERSION=3.11
 FROM python:${PYTHON_VERSION}-slim-bookworm AS builder
 
 ARG CHROME_VERSION=""
-ARG CHROME_VERSION_x86_64="134."
+# Use a full version: the installer takes the FIRST archive entry matching the prefix, and a bare
+# major such as "159." resolves to the oldest 159 build (159.0.8129.0), not the stable release.
+ARG CHROME_VERSION_x86_64="159.0.8154.112"
 ARG CHROME_VERSION_arm64="143."
 ARG CHROME_VERSION_aarch64="143."
 ARG CHROME_VERSION_armv7l="143."

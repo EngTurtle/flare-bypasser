@@ -62,8 +62,9 @@ install_gost() {
         exit 1
         ;;
     esac
-    get_download_url="$base_url/tags/$version"
-    download_url=$(curl -s "$get_download_url" | grep -Eo "\"browser_download_url\": \".*${os}.*${cpu_arch}.*\"" | awk -F'["]' '{print $4}' | head -n1)
+    # Releases also ship .deb/.rpm and amd64v3 variants: use the plain tar.gz for this os/arch.
+    # Built directly (no GitHub API call): unauthenticated API requests from shared CI runners get rate limited.
+    download_url="https://github.com/$repo/releases/download/$version/gost_${version#v}_${os}_${cpu_arch}.tar.gz"
 
     # Download the binary
     echo "Downloading gost version $version... (by $download_url)"
@@ -78,26 +79,26 @@ install_gost() {
     echo "gost installation completed!"
 }
 
-# Retrieve available versions from GitHub API
-curl -s "$base_url" >/tmp/gost-versions.out 2>/tmp/gost-versions.err || (
-  echo "can't get available gost versions:" >&2 ;
-  cat /tmp/gost-versions.err >&2 ;
-  exit 1 ;
-)
-
-versions=$(curl -s "$base_url" 2>/dev/null | grep -oP 'tag_name": "\K[^"]+')
-
-if [[ "$versions" == "" ]]; then
-  echo "Can't get versions by url: $base_url" >&2
-  exit 1
-fi
-
 # Check if --install option provided
 if [[ "$1" == "--install" ]]; then
-    # Install the latest version automatically
-    latest_version=$(echo "$versions" | head -n 1)
+    # Install the latest stable version automatically. The releases list also holds nightly prereleases,
+    # so resolve /releases/latest through its redirect (https://github.com/<repo>/releases/tag/<tag>)
+    # instead of the rate-limited GitHub API.
+    latest_version=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest" | sed 's|.*/tag/||')
+    if [[ "$latest_version" == "" || "$latest_version" == http* ]]; then
+      echo "Can't get latest stable gost version from https://github.com/$repo/releases/latest" >&2
+      exit 1
+    fi
     install_gost $latest_version
 else
+    # Retrieve available versions from GitHub API
+    versions=$(curl -s "$base_url" 2>/dev/null | grep -oP 'tag_name": "\K[^"]+')
+
+    if [[ "$versions" == "" ]]; then
+      echo "Can't get versions by url: $base_url" >&2
+      exit 1
+    fi
+
     # Display available versions to the user
     echo "Available gost versions:"
     select version in $versions; do
