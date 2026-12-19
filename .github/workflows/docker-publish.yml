@@ -210,11 +210,20 @@ jobs:
           name: image_to_test_run
           path: /tmp/
 
+      # New GHCR packages are private, so the test job must log in to pull the image.
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Test image
         run: |
           set -e
           set -o pipefail
-          echo "IMAGE_NAME_TO_TEST=$(cat /tmp/image_to_test_run)" >> $GITHUB_ENV
+          # (A value written to $GITHUB_ENV is not visible inside the same step, so use a shell variable.)
+          IMAGE_NAME_TO_TEST="$(cat /tmp/image_to_test_run)"
           echo "To test image: $IMAGE_NAME_TO_TEST"
           docker container run -d -p 20080:8080 "$IMAGE_NAME_TO_TEST"
           # Test image on current platform
