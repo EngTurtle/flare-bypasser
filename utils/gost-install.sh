@@ -63,7 +63,8 @@ install_gost() {
         ;;
     esac
     get_download_url="$base_url/tags/$version"
-    download_url=$(curl -s "$get_download_url" | grep -Eo "\"browser_download_url\": \".*${os}.*${cpu_arch}.*\"" | awk -F'["]' '{print $4}' | head -n1)
+    # Releases also ship .deb/.rpm and amd64v3 variants: match only the plain tar.gz for this os/arch.
+    download_url=$(curl -s "$get_download_url" | grep -Eo "\"browser_download_url\": \"[^\"]*_${os}_${cpu_arch}\.tar\.gz\"" | awk -F'["]' '{print $4}' | head -n1)
 
     # Download the binary
     echo "Downloading gost version $version... (by $download_url)"
@@ -94,8 +95,12 @@ fi
 
 # Check if --install option provided
 if [[ "$1" == "--install" ]]; then
-    # Install the latest version automatically
-    latest_version=$(echo "$versions" | head -n 1)
+    # Install the latest stable version automatically (the releases list also holds nightly prereleases).
+    latest_version=$(curl -s "$base_url/latest" | grep -oP 'tag_name": "\K[^"]+')
+    if [[ "$latest_version" == "" ]]; then
+      echo "Can't get latest stable version by url: $base_url/latest" >&2
+      exit 1
+    fi
     install_gost $latest_version
 else
     # Display available versions to the user
