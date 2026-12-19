@@ -226,7 +226,13 @@ jobs:
           IMAGE_NAME_TO_TEST="$(cat /tmp/image_to_test_run)"
           echo "To test image: $IMAGE_NAME_TO_TEST"
           docker container run -d -p 20080:8080 "$IMAGE_NAME_TO_TEST"
-          # Test image on current platform
-          bash ./tests/server_tests/sites_test.sh
+          # Smoke test: the server must come up and serve its API schema. The old sites_test.sh
+          # solved live third-party sites through a third-party proxy, so it failed for reasons
+          # unrelated to the image (and ran before the server finished starting).
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null http://localhost:20080/openapi.json && break
+            sleep 3
+          done
+          curl -fsS http://localhost:20080/openapi.json | head -c 200; echo
           # Stop docker image
           docker rm $(docker stop $(docker ps -a -q --filter ancestor="$IMAGE_NAME_TO_TEST" --format="{{.ID}}"))
