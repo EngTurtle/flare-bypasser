@@ -240,5 +240,8 @@ jobs:
           print({k: props[k]["type"] for k in ("startTimestamp", "endTimestamp")})
           assert props["startTimestamp"]["type"] == props["endTimestamp"]["type"] == "integer"
           '
+          # The bundled Chrome must start (a major bump can miss shared libraries) and match the Dockerfile pin.
+          CID="$(docker ps -q --filter ancestor="$IMAGE_NAME_TO_TEST" | head -n1)"
+          docker exec "$CID" /usr/bin/chrome --version
           # Stop docker image
           docker rm $(docker stop $(docker ps -a -q --filter ancestor="$IMAGE_NAME_TO_TEST" --format="{{.ID}}"))
