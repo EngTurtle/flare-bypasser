@@ -109,8 +109,8 @@ Example response:
 {
   "status": "ok",
   "message": "Challenge solved!",
-  "startTimestamp": 1729525047.104645,
-  "endTimestamp": 1729525057.075713,
+  "startTimestamp": 1729525047104,
+  "endTimestamp": 1729525057075,
   "solution": {
     "status": "ok",
     "url": "https://torrentleech.pl/login.php?returnto=%2F",
