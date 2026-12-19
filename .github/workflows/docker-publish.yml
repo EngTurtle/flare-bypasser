@@ -56,6 +56,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # Image tags come from the git tag and the server reports the pyproject version: keep them equal.
+      - name: Check release tag matches package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(grep -Po '^version = "\K[^"]+' pyproject.toml)"
+          [ "${GITHUB_REF_NAME#v}" = "$version" ] || { echo "Tag $GITHUB_REF_NAME != pyproject version $version" >&2; exit 1; }
+
       # Install the cosign tool except on PR
       # https://github.com/sigstore/cosign-installer
       - name: Install cosign
@@ -142,9 +149,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE_NAME }}
+          # Release tag v1.2.3 -> image tag 1.2.3 (plain semver, so Renovate can compare versions).
           tags: |
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
-            type=ref,enable=true,priority=600,prefix=,suffix=,event=tag
+            type=semver,pattern={{version}}
             type=ref,enable=true,priority=600,prefix=,suffix=,event=branch
           labels: |
             org.opencontainers.image.title=flare-bypasser

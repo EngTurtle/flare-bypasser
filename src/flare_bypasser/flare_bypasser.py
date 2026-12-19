@@ -681,20 +681,10 @@ class Solver(object):
   def get_flare_click_point(image, logger = None, save_steps_dir: str = None, log_prefix = ''):
     rect_contours = Solver._get_flare_rect_contours(image, save_steps_dir=save_steps_dir)
 
+    # Sorted by area ascending. No merging of similar-sized contours: it dropped the checkbox
+    # whenever an unrelated text glyph had a close area (Chrome 159). The inner/outer contours
+    # of one rect have an area ratio near 1, so the 1-5% check below never pairs them anyway.
     rect_contours = sorted(rect_contours, key=lambda c_pair: c_pair[0])
-
-    # pack low distance contours (one rect can be present as 2 contours: inner, outer)
-    # remove buggest contour
-    res_rect_contours = []
-    prev_c_pair = None
-
-    for c_pair in rect_contours:  # go from lowest to biggest
-      if prev_c_pair is None or abs(c_pair[0] - prev_c_pair[0]) / c_pair[0] > 0.5:
-        res_rect_contours.append(c_pair)
-        prev_c_pair = c_pair
-
-    rect_contours = res_rect_contours
-    # rect contours sorted by area ascending
 
     if save_steps_dir:
       debug_image = image.copy()
