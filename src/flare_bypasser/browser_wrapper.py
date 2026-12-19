@@ -11,6 +11,13 @@ import cv2
 
 import zendriver_flare_bypasser as zendriver
 
+# ponytail: newer Chrome (159) no longer sends Network.Cookie.sameParty, but
+# zendriver_flare_bypasser (<= 0.2.7) reads it unconditionally and every cookie read
+# raises KeyError. Default it to False; remove once the driver treats it as optional.
+_cookie_from_json = zendriver.cdp.network.Cookie.from_json.__func__
+zendriver.cdp.network.Cookie.from_json = classmethod(
+  lambda cls, json: _cookie_from_json(cls, {"sameParty": False, **json}))
+
 XVFB_DISPLAY = None
 logger = logging.getLogger(__name__)
 
